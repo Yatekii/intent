@@ -15,7 +15,7 @@ use gpui::{
     WindowBounds, WindowOptions, div, prelude::*, px, size,
 };
 use gpui_component::{
-    ActiveTheme as _, Disableable as _, Root, Theme, ThemeMode,
+    ActiveTheme as _, Disableable as _, Root, Theme, ThemeRegistry,
     button::{Button, ButtonVariants as _},
     input::{Input, InputState, Textarea, TextareaState},
     text::TextView,
@@ -34,26 +34,29 @@ struct Prompt {
     gh_args: Vec<String>,
     title: Entity<InputState>,
     intent: Entity<TextareaState>,
+    creating: bool,
 }
 
 impl Prompt {
     fn approve(&mut self, cx: &mut Context<Self>) {
         let title = self.title.read(cx).value().trim().to_string();
         let intent = self.intent.read(cx).value().to_string();
-        if title.is_empty() || intent.trim().is_empty() {
+        if self.creating || title.is_empty() || intent.trim().is_empty() {
             return;
         }
-        let status = Command::new("gh")
-            .args(["pr", "create", "--title", &title, "--body", &pr_body(&intent, &self.summary)])
-            .args(&self.gh_args)
-            .status();
-        match status {
+        self.creating = true;
+        cx.notify();
+        let mut gh = Command::new("gh");
+        gh.args(["pr", "create", "--title", &title, "--body", &pr_body(&intent, &self.summary)])
+            .args(&self.gh_args);
+        // Off the UI thread, so the window keeps painting while gh talks to GitHub.
+        std::thread::spawn(move || match gh.status() {
             Ok(s) => exit(s.code().unwrap_or(1)),
             Err(e) => {
                 eprintln!("intent: failed to run gh: {e}");
                 exit(1)
             }
-        }
+        });
     }
 }
 
@@ -91,12 +94,13 @@ impl Render for Prompt {
                     .flex()
                     .justify_end()
                     .gap_2()
-                    .child(Button::new("cancel").label("Cancel").on_click(|_, _, _| exit(1)))
+                    .child(Button::new("cancel").label("Cancel").disabled(self.creating).on_click(|_, _, _| exit(1)))
                     .child(
                         Button::new("approve")
-                            .label("Approve & create PR")
+                            .label(if self.creating { "Creating PR…" } else { "Approve & create PR" })
                             .primary()
-                            .disabled(!ready)
+                            .loading(self.creating)
+                            .disabled(!ready || self.creating)
                             .on_click(cx.listener(|this, _, _, cx| this.approve(cx))),
                     ),
             )
@@ -122,12 +126,15 @@ fn main() {
 
     gpui_platform::application().run(move |cx: &mut App| {
         gpui_component::init(cx);
-        Theme::change(ThemeMode::Dark, None, cx);
+        let registry = ThemeRegistry::global_mut(cx);
+        registry.load_themes_from_str(include_str!("horizon.json")).expect("valid Horizon theme");
+        let horizon = registry.themes()["Horizon"].clone();
+        Theme::update(cx, |theme| theme.apply_config(&horizon));
         cx.on_window_closed(|_, _| exit(1)).detach();
 
         let bounds = Bounds::centered(None, size(px(760.), px(720.)), cx);
         cx.open_window(
-            WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), ..Default::default() },
+            WindowOptions { window_bounds: Some(WindowBounds::Maximized(bounds)), ..Default::default() },
             move |window, cx| {
                 let title = cx.new(|cx| InputState::new(window, cx).default_value(suggested_title));
                 let intent = cx.new(|cx| {
@@ -138,7 +145,7 @@ fn main() {
                     // Re-render so Approve enables/disables as the human types.
                     cx.observe(&title, |_, _, cx| cx.notify()).detach();
                     cx.observe(&intent, |_, _, cx| cx.notify()).detach();
-                    Prompt { summary, gh_args, title, intent }
+                    Prompt { summary, gh_args, title, intent, creating: false }
                 });
                 cx.new(|cx| Root::new(prompt, window, cx))
             },
