@@ -1,0 +1,52 @@
+{
+  "name": "Horizon",
+  "url": "https://github.com/jolaleye/horizon-theme-vscode",
+  "themes": [
+    {
+      "name": "Horizon",
+      "mode": "dark",
+      "colors": {
+        "background": "#1C1E26",
+        "foreground": "#D5D8DA",
+        "border": "#2E303E",
+        "input.border": "#2E303E",
+        "ring": "#E95678",
+        "caret": "#E95678",
+        "selection.background": "#E9567844",
+        "muted.background": "#232530",
+        "muted.foreground": "#8A8FB0",
+        "accent.background": "#2E303E",
+        "accent.foreground": "#FDF0ED",
+        "popover.background": "#232530",
+        "popover.foreground": "#D5D8DA",
+        "link": "#25B0BC",
+        "link.hover": "#59E1E3",
+        "link.active": "#25B0BC",
+        "primary.background": "#E95678",
+        "primary.foreground": "#16161C",
+        "primary.hover.background": "#EC6A88",
+        "primary.active.background": "#D84A6B",
+        "secondary.background": "#2E303E",
+        "secondary.foreground": "#D5D8DA",
+        "secondary.hover.background": "#383A4C",
+        "secondary.active.background": "#2E303E",
+        "button.primary.background": "#E95678",
+        "button.primary.foreground": "#16161C",
+        "button.primary.hover.background": "#EC6A88",
+        "button.primary.active.background": "#D84A6B",
+        "scrollbar.background": "#1C1E2600",
+        "scrollbar.thumb.background": "#6C6F9355",
+        "scrollbar.thumb.hover.background": "#6C6F9399",
+        "title_bar.background": "#16161C",
+        "title_bar.border": "#16161C",
+        "window.border": "#16161C",
+        "base.red": "#E95678",
+        "base.green": "#29D398",
+        "base.yellow": "#FAB795",
+        "base.blue": "#26BBD9",
+        "base.magenta": "#EE64AE",
+        "base.cyan": "#59E1E3"
+      }
+    }
+  ]
+}

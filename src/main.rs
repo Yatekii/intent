@@ -15,7 +15,7 @@ use gpui::{
     WindowBounds, WindowOptions, div, prelude::*, px, size,
 };
 use gpui_component::{
-    ActiveTheme as _, Disableable as _, Root, Theme, ThemeMode,
+    ActiveTheme as _, Disableable as _, Root, Theme, ThemeRegistry,
     button::{Button, ButtonVariants as _},
     input::{Input, InputState, Textarea, TextareaState},
     text::TextView,
@@ -122,12 +122,15 @@ fn main() {
 
     gpui_platform::application().run(move |cx: &mut App| {
         gpui_component::init(cx);
-        Theme::change(ThemeMode::Dark, None, cx);
+        let registry = ThemeRegistry::global_mut(cx);
+        registry.load_themes_from_str(include_str!("horizon.json")).expect("valid Horizon theme");
+        let horizon = registry.themes()["Horizon"].clone();
+        Theme::update(cx, |theme| theme.apply_config(&horizon));
         cx.on_window_closed(|_, _| exit(1)).detach();
 
         let bounds = Bounds::centered(None, size(px(760.), px(720.)), cx);
         cx.open_window(
-            WindowOptions { window_bounds: Some(WindowBounds::Windowed(bounds)), ..Default::default() },
+            WindowOptions { window_bounds: Some(WindowBounds::Maximized(bounds)), ..Default::default() },
             move |window, cx| {
                 let title = cx.new(|cx| InputState::new(window, cx).default_value(suggested_title));
                 let intent = cx.new(|cx| {
